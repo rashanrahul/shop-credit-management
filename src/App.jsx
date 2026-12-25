@@ -40,6 +40,7 @@ function App() {
   const [creditAmount, setCreditAmount] = useState('')
   const [creditDescription, setCreditDescription] = useState('')
   const [creditLoading, setCreditLoading] = useState(false)
+  const [editingCreditId, setEditingCreditId] = useState(null)
 
   const [repaymentCustomer, setRepaymentCustomer] = useState('')
   const [repaymentAmount, setRepaymentAmount] = useState('')
@@ -255,6 +256,22 @@ function App() {
     alert('Customer deleted successfully!')
   }
 
+  const resetCreditForm = () => {
+    setEditingCreditId(null)
+    setSelectedCustomer('')
+    setCreditAmount('')
+    setCreditDescription('')
+  }
+
+  const editCredit = (credit) => {
+    setEditingCreditId(credit.id)
+    setSelectedCustomer(credit.customer_id)
+    setCreditAmount(String(credit.amount))
+    setCreditDescription(credit.description || '')
+    setPage('credit')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const saveCredit = async (event) => {
     event.preventDefault()
     const amount = Number(creditAmount)
@@ -271,22 +288,37 @@ function App() {
 
       if (userError || !user) throw new Error('Please login first')
 
-      const { error } = await supabase
-        .from('credit_transactions')
-        .insert({
-          user_id: user.id,
-          customer_id: selectedCustomer,
-          amount,
-          description: creditDescription.trim() || null,
-        })
+      const values = {
+        customer_id: selectedCustomer,
+        amount,
+        description: creditDescription.trim() || null,
+      }
+
+      let query
+      if (editingCreditId) {
+        query = supabase
+          .from('credit_transactions')
+          .update(values)
+          .eq('id', editingCreditId)
+          .eq('user_id', user.id)
+      } else {
+        query = supabase
+          .from('credit_transactions')
+          .insert({ ...values, user_id: user.id })
+      }
+
+      const { error } = await query
 
       if (error) throw error
 
       setSelectedCustomer('')
       setCreditAmount('')
       setCreditDescription('')
+      setEditingCreditId(null)
       await Promise.all([loadBalances(), loadCredits()])
-      alert('Credit saved successfully!')
+      alert(editingCreditId
+        ? 'Credit updated successfully!'
+        : 'Credit saved successfully!')
     } catch (error) {
       alert(error.message)
     } finally {
@@ -477,15 +509,37 @@ function App() {
                               : ''}
                           </p>
                         </div>
-                        <p
-                          className={`font-bold text-sm ${
-                            item.type === 'Credit'
-                              ? 'text-red-600'
-                              : 'text-green-600'
-                          }`}
-                        >
-                          {item.type === 'Credit' ? '+' : '-'}Rs. {money(item.amount)}
-                        </p>
+                        <div className="flex flex-col items-end gap-2">
+                          <div className="flex flex-col items-end gap-2">
+                            <p
+                              className={`font-bold text-sm ${
+                                item.type === 'Credit'
+                                  ? 'text-red-600'
+                                  : 'text-green-600'
+                              }`}
+                            >
+                              {item.type === 'Credit' ? '+' : '-'}Rs. {money(item.amount)}
+                            </p>
+                            {item.type === 'Credit' && (
+                              <button
+                                type="button"
+                                onClick={() => editCredit(item)}
+                                className="bg-blue-100 text-blue-900 px-2 py-1 rounded-lg text-xs font-semibold"
+                              >
+                                Edit
+                              </button>
+                            )}
+                          </div>
+                          {item.type === 'Credit' && (
+                            <button
+                              type="button"
+                              onClick={() => editCredit(item)}
+                              className="bg-blue-100 text-blue-900 px-2 py-1 rounded-lg text-xs font-semibold"
+                            >
+                              Edit
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )
                   })}
@@ -658,7 +712,9 @@ function App() {
 
         {page === 'credit' && (
           <div className="bg-white rounded-2xl p-5 shadow-sm">
-            <h2 className="font-bold text-lg mb-4">Add New Credit</h2>
+            <h2 className="font-bold text-lg mb-4">
+              {editingCreditId ? 'Edit Credit' : 'Add New Credit'}
+            </h2>
             <form onSubmit={saveCredit} className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold mb-2">
@@ -708,8 +764,21 @@ function App() {
                 disabled={creditLoading}
                 className="bg-blue-950 text-white w-full p-3 rounded-xl font-semibold disabled:opacity-50"
               >
-                {creditLoading ? 'Saving...' : 'Save Credit'}
+                {creditLoading
+                  ? 'Saving...'
+                  : editingCreditId
+                    ? 'Update Credit'
+                    : 'Save Credit'}
               </button>
+              {editingCreditId && (
+                <button
+                  type="button"
+                  onClick={resetCreditForm}
+                  className="bg-slate-200 text-slate-700 w-full p-3 rounded-xl font-semibold"
+                >
+                  Cancel Edit
+                </button>
+              )}
             </form>
 
             <div className="mt-6 border-t pt-5">
@@ -742,9 +811,18 @@ function App() {
                               </p>
                             )}
                           </div>
-                          <p className="font-bold text-red-600 whitespace-nowrap">
-                            Rs. {money(item.amount)}
-                          </p>
+                          <div className="flex flex-col items-end gap-2">
+                            <p className="font-bold text-red-600 whitespace-nowrap">
+                              Rs. {money(item.amount)}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => editCredit(item)}
+                              className="bg-blue-100 text-blue-900 px-3 py-2 rounded-lg text-sm font-semibold"
+                            >
+                              Edit
+                            </button>
+                          </div>
                         </div>
                       </div>
                     )
@@ -1045,6 +1123,15 @@ function App() {
                             {item.type === 'Credit' ? '+' : '-'}
                             Rs. {money(item.amount)}
                           </p>
+                          {item.type === 'Credit' && (
+                          <button
+                            type="button"
+                            onClick={() => editCredit(item)}
+                            className="print-hide ml-2 px-3 py-2 bg-blue-100 text-blue-900 text-xs rounded-lg font-semibold"
+                          >
+                            Edit
+                          </button>
+                          )}
                         </div>
                       ))}
 
