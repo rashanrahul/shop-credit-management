@@ -10,3 +10,31 @@ body {
   font-family: Arial, sans-serif;
   background: #f8fafc;
 }
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .print-statement,
+  .print-statement * {
+    visibility: visible !important;
+  }
+
+  .print-statement {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: white;
+    box-shadow: none;
+    color: black;
+    print-color-adjust: exact;
+  }
+
+  .print-hide {
+    display: none !important;
+  }
+}

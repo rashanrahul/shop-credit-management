@@ -934,13 +934,13 @@ function App() {
               )}
 
               {statementCustomer && (
-                <div className="mt-5 border-t pt-5">
+                <div className="print-statement mt-5 border-t pt-5">
                   <div className="flex justify-between items-center mb-4">
                     <h3 className="font-bold text-blue-950">Customer Statement</h3>
                     <button
                       type="button"
                       onClick={() => setStatementCustomer(null)}
-                      className="text-sm text-red-600 font-medium"
+                      className="print-hide text-sm text-red-600 font-medium"
                     >
                       Close
                     </button>
@@ -1063,7 +1063,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="mt-5 w-full px-4 py-3 bg-blue-950 text-white rounded-xl font-semibold"
+                    className="print-hide mt-5 w-full px-4 py-3 bg-blue-950 text-white rounded-xl font-semibold"
                   >
                     Print Statement
                   </button>
